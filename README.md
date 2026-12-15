@@ -80,7 +80,7 @@ The training set has only normal images. The test set of each class is split int
 
 | Class | Train (normal) | Test | Hold-out (anomalous) |
 |---|---:|---:|---:|
-| glass-insulator | 1,104 | 678 | 408 (53) |
+| glass-insulator | 1,104 | 679 | 408 (53) |
 | lightning-rod-suspension | 462 | 163 | 98 (28) |
 | polymer-insulator-upper-shackle | 935 | 317 | 190 (49) |
 | vari-grip | 477 | 154 | 92 (24) |
@@ -100,7 +100,13 @@ AttentDifferNet2 is compared with PatchCore, Dinomaly, CFLOW-AD and EfficientAD 
 
 Every method exports `scores.csv`, `maps.npy` (448×448) and the map of each feature level to `results/<method>/<class>/{val,holdout}/`, and `experiments/evaluate_maps.py` computes all metrics with `core/metrics.py` into `results/summary.csv`.
 
+The script uses two Python environments: `.venv` (this repository's `requirements.txt`) for AttentDifferNet2, the splits and the evaluation, and `.venv-experiments` (`experiments/requirements.txt`) for anomalib, RD++ and YOLO, whose torch version differs. Set `REPO_PY` and `EXPERIMENTS_PY` to use other interpreters, for example the conda environment of step 1 (`REPO_PY=$(which python)`).
+
 ```bash
+python -m venv .venv
+.venv/bin/pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+.venv/bin/pip install -r requirements.txt
+
 python -m venv .venv-experiments
 .venv-experiments/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
 .venv-experiments/bin/pip install -r experiments/requirements.txt
@@ -119,7 +125,7 @@ DATASET=/abs/path/insplad-seg bash scripts/run_experiments.sh evaluate select_co
 | `select_config` | `<method>+global`: one inference configuration per method for every class, chosen by the validation mean of Image AUROC, Pixel AUROC and AUPRO; `adn2+global` pools the CNF-head training options |
 | `qualitative` | `results/qualitative`: maps of every method on hold-out images picked by fixed rules |
 
-Each export of `adn2`, `anomalib` and `rdpp` also has `+flips` (four mirrored views) and `+reflect` (112-pixel reflect padding) variants. CFLOW-AD and RD++ train with `--mvtec_budget`, which keeps the number of training images seen per class equal to that of their default schedule on an average MVTec AD class.
+Each export of `anomalib` and `rdpp` also has `+flips` (four mirrored views) and `+reflect` (112-pixel reflect padding) variants; `adn2-plain` also exports `+hflip`, `+replicate` and their combinations, used by the per-class selection. CFLOW-AD and RD++ train with `--mvtec_budget`, which keeps the number of training images seen per class equal to that of their default schedule on an average MVTec AD class.
 
 Training details: the image head is trained for 200 epochs per class and the CNF head for 40 epochs (evaluated every 5), both with Adam and a learning rate of 2×10⁻⁴. Every number corresponds to a single training run per class and method (seed 42).
 
