@@ -1,0 +1,11 @@
+# Environment of anomalib, RD++ and YOLO (its torch version differs from requirements.txt).
+# For GPUs, install torch/torchvision from the index of your CUDA version first.
+anomalib==2.8.0
+ultralytics==8.4.225
+scikit-image
+scikit-learn
+scipy
+Pillow
+tqdm
+geomloss
+numba
