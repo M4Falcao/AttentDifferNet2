@@ -188,6 +188,46 @@ Removing the background helps lightning-rod-suspension (+0.054) but hurts glass-
 - All results use a single training seed (42). The CIs resample images and heads, not training runs.
 - `assets/make_figures.py` regenerates the figures from the numbers above.
 
+## Comparison with other methods (`experiments/`)
+
+AttentDifferNet2 is compared with PatchCore, Dinomaly, CFLOW-AD, EfficientAD (anomalib), RD++
+(official code, `experiments/rdpp/`, MIT license) and a supervised YOLOv8s-seg under one protocol:
+
+| Split | Source | Use |
+|---|---|---|
+| Train | `train/good` | training of every method |
+| Validation | 40% of `test`, stratified by defect type | epoch, threshold and inference settings |
+| Hold-out | remaining 60% of `test` | reported results, evaluated once |
+
+The split of each class is versioned in `experiments/splits/<class>.json` (seed 42). Every method
+exports `scores.csv`, `maps.npy` (448×448) and the map of each feature level to
+`results/<method>/<class>/{val,holdout}/`, and `experiments/evaluate_maps.py` computes all metrics
+with `core/metrics.py` into `results/summary.csv`.
+
+```bash
+python -m venv .venv-experiments
+.venv-experiments/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+.venv-experiments/bin/pip install -r experiments/requirements.txt
+
+DATASET=/abs/path/insplad-seg bash scripts/run_experiments.sh
+DATASET=/abs/path/insplad-seg bash scripts/run_experiments.sh evaluate select_config
+```
+
+| Phase | Output |
+|---|---|
+| `materialize` | `data_splits/{val,holdout}/insplad-seg/<class>`: links to the train images and to the test images of each split |
+| `adn2` | `adn2-<option>`: AttentDifferNet2 trained on the validation copy, with the pixel-head options of `config.ADN2_TRAINING_OPTIONS` sharing one image head |
+| `anomalib`, `rdpp` | `patchcore`, `dinomaly`, `cflow`, `efficient_ad`, `rdpp` with their default settings at 448×448 |
+| `yolo` | `yolo`: YOLOv8s-seg trained on the normal images and the annotated validation defects |
+| `postprocess`, `select` | `adn2-plain+best`: inference settings, test-time augmentation and padding chosen per class |
+| `select_config` | `<method>+global`: one inference configuration per method for every class, chosen by the validation mean of Image AUROC, Pixel AUROC and AUPRO; `adn2+global` pools the pixel-head options |
+| `qualitative` | `results/qualitative`: maps of every method on hold-out images picked by fixed rules |
+
+Each export of `adn2`, `anomalib` and `rdpp` also has `+flips` (four mirrored views) and
+`+reflect` (112-pixel reflect padding) variants. CFLOW-AD and RD++ train with `--mvtec_budget`,
+which keeps the number of training images seen per class equal to that of their default schedule
+on an average MVTec AD class.
+
 ## Citation
 
 ```bibtex

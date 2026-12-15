@@ -7,7 +7,8 @@ Every dataset returns the images as a stack of views ``(V, 3, H, W)``:
 
 - training: ``V`` random views (rotation/jitter from ``config``);
 - test, image level: ``V`` evenly spaced fixed rotations (64 by default), which
-  make the SEDifferNet score deterministic;
+  make the SEDifferNet score deterministic; a single-view dataset gets the same
+  rotations on the GPU (:func:`rotated_views`);
 - test, pixel level: one unaugmented view (``V = 1``), aligned with the mask.
 """
 
@@ -19,7 +20,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 from torchvision.datasets.folder import IMG_EXTENSIONS, default_loader
-from torchvision.transforms.functional import rotate
+from torchvision.transforms.functional import InterpolationMode, rotate
 
 import config as c
 
@@ -54,6 +55,19 @@ def rotation_transform(degrees):
     rotation = transforms.Lambda(lambda img: rotate(img, degrees, False, False, None))
     return transforms.Compose([transforms.Resize(c.img_size), rotation] + _color_jitter()
                               + _to_normalized_tensor())
+
+
+def rotated_views(images, n_views):
+    """``(B, 3, H, W)`` normalized images -> ``(B * n_views, 3, H, W)`` with the evenly spaced
+    fixed rotations of :func:`rotation_transform`, made on the images' device.
+
+    Nearest interpolation and black corners as in PIL; about 0.002% of the pixels, on the
+    rotated borders, round to a different neighbour.
+    """
+    fill = [-m / s for m, s in zip(c.norm_mean, c.norm_std)]
+    views = [rotate(images, i * 360.0 / n_views, InterpolationMode.NEAREST, False, None, fill)
+             for i in range(n_views)]
+    return torch.stack(views, dim=1).flatten(0, 1)
 
 
 def eval_transform():

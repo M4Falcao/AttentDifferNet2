@@ -93,7 +93,7 @@ pixel_grad_clip = 1.0
 # all levels, no padding or TTA, and a Gaussian with sigma 4.
 pixel_selection = dict(score_mode="raw", sigma=4.0)
 
-# Default recipe. Options: "best_per_class", "general", "baseline".
+# Default recipe. Options: "best_per_class", "general", "baseline", "adn2_<option>".
 pixel_recipe = "best_per_class"
 
 # The recipes below were measured on the original INSPLAD-seg (with background).
@@ -171,6 +171,19 @@ PIXEL_RECIPES = {
         },
     ),
 }
+
+# Pixel-head training options compared by the experiments (experiments/run_adn2.py), as the
+# recipes "adn2_<option>": legacy inference and 40 epochs evaluated every 5 for every class.
+ADN2_TRAINING_OPTIONS = {
+    "plain": dict(),
+    "fn012": dict(feat_norm_levels="012"),
+    "fn0": dict(feat_norm_levels="0"),
+    "c19": dict(clamp_scale=1.9),
+    "fn012_c19": dict(feat_norm_levels="012", clamp_scale=1.9),
+}
+PIXEL_RECIPES.update({f"adn2_{name}": dict(epochs=(40, 5), training=training, inference={},
+                                           per_class={})
+                      for name, training in ADN2_TRAINING_OPTIONS.items()})
 
 # Fallback: dataset or class without a planned recipe. Uses the "general" recipe
 # with all levels and, at the end of training, a quick ablation decides which
