@@ -76,3 +76,12 @@ def test_level_ablation_override():
 
 def test_dataset_identity_ignores_trailing_separator():
     assert dataset_identity(INSPLAD + '\\') == 'insplad-seg'
+
+
+@pytest.mark.parametrize('class_name', sorted(EPOCHS))
+@pytest.mark.parametrize('option', sorted(c.ADN2_TRAINING_OPTIONS))
+def test_adn2_options_keep_the_legacy_inference_and_one_epoch_budget(class_name, option):
+    r = resolve_recipe(INSPLAD, class_name, f'adn2_{option}')
+    assert r['planned'] and (r['epochs'], r['eval_interval']) == (40, 5)
+    assert r['training'] == dict(c.PIXEL_TRAINING_DEFAULTS, **c.ADN2_TRAINING_OPTIONS[option])
+    assert r['inference'] == resolve_recipe(INSPLAD, class_name, 'baseline')['inference']
